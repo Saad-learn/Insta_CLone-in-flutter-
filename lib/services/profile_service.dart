@@ -1,98 +1,102 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:insta_clone/models/user_model.dart';
-import 'package:insta_clone/services/auth_service.dart';
+import 'package:insta_clone/services/api_client.dart';
 
+/// Profiles are stored in the self-hosted PostgreSQL database.
 class ProfileService {
-  final _profileCollection = FirebaseFirestore.instance.collection("profiles");
+  String? get _currentUserId => FirebaseAuth.instance.currentUser?.uid;
 
-  // * Get User profile as Stream
-  Stream<UserModel> getProfile(String userId) async* {
-    yield* _profileCollection.doc(userId).snapshots().map((snapshot) {
-      return UserModel.fromJson({"id": snapshot.id, ...?snapshot.data()});
-    });
+  Stream<UserModel> getProfile(String userId) {
+    return ApiClient.poll(() => _fetchProfile(userId));
   }
 
-  // * Get User profile as Future
-  Future<UserModel> getRealtimeUser(String userId) async {
+  Future<UserModel> _fetchProfile(String userId) async {
+    try {
+      final raw = await ApiClient.get('/api/profile/$userId');
+      return UserModel.fromJson(Map<String, dynamic>.from(raw as Map));
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        if (userId == _currentUserId) {
+          return _createDefaultProfile(userId);
+        }
+        return _placeholder(userId);
+      }
+      rethrow;
+    }
+  }
+
+  Future<UserModel> _createDefaultProfile(String userId) async {
+    final email = FirebaseAuth.instance.currentUser?.email ?? '';
+    final base = email.contains('@') ? email.split('@').first : 'user';
+    final fallback = base.trim().isEmpty ? 'user' : base.trim();
+
+    final raw = await ApiClient.post(
+      '/api/profile',
+      body: <String, dynamic>{
+        'username': '${fallback}_${userId.substring(0, 6)}'.toLowerCase(),
+        'name': fallback,
+      },
+    );
+    return UserModel.fromJson(Map<String, dynamic>.from(raw as Map));
+  }
+
+  UserModel _placeholder(String userId) {
+    return UserModel(
+      id: userId,
+      username: 'unknown',
+      name: 'Unknown user',
+      followers: const <String>[],
+      following: const <String>[],
+      savedPosts: const <String>[],
+      avatar: '',
+    );
+  }
+
+  /// Get User profile as a Future.
+  Future<UserModel> getRealtimeUser(String userId) {
     return getProfile(userId).first;
   }
 
   Stream<List<UserModel>> get allUsers {
-    return _profileCollection
-        .where("id", isNotEqualTo: AuthService().userId)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return UserModel.fromJson({
-          ...doc.data(),
-          "id": doc.id,
-        });
-      }).toList();
+    return ApiClient.poll(() async {
+      final raw = await ApiClient.get('/api/profiles');
+      return (raw as List)
+          .map((item) =>
+              UserModel.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
     });
   }
 
-  // * Create user's profile after registering
+  /// Create the user's profile after registering.
   Future<void> createProfile(Map<String, dynamic> profileData) async {
-    try {
-      final model = UserModel.fromJson(profileData);
-      await _profileCollection.doc(profileData['id']).set(model.toJson());
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        print(e.message);
-      }
-    }
+    await ApiClient.post(
+      '/api/profile',
+      body: <String, dynamic>{
+        'username': profileData['username'] ?? '',
+        'name': profileData['name'] ?? '',
+        'avatar': profileData['avatar'] ?? '',
+        'bio': profileData['bio'] ?? '',
+        'website': profileData['website'] ?? '',
+      },
+    );
   }
 
-  // * Update user's profile
   Future<void> updateProfile({
     required Map<String, dynamic> updatedProfile,
     required String userId,
   }) async {
-    try {
-      await _profileCollection.doc(userId).update(updatedProfile);
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        print(e.message);
-      }
-    }
+    await ApiClient.patch('/api/profile/$userId', body: updatedProfile);
   }
 
   Future<void> followUser(String userId) async {
-    final currentUserId = AuthService().userId;
-
-    await _profileCollection.doc(userId).update({
-      "followers": FieldValue.arrayUnion([currentUserId]),
-    });
-
-    await _profileCollection.doc(currentUserId).update({
-      "following": FieldValue.arrayUnion([userId]),
-    });
+    await ApiClient.post('/api/profile/$userId/follow');
   }
 
   Future<void> unfollowUser(String userId) async {
-    final currentUserId = AuthService().userId;
-
-    await _profileCollection.doc(userId).update({
-      "followers": FieldValue.arrayRemove([currentUserId]),
-    });
-
-    await _profileCollection.doc(currentUserId).update({
-      "following": FieldValue.arrayRemove([userId]),
-    });
+    await ApiClient.delete('/api/profile/$userId/follow');
   }
 
   Future<void> handleBookmark(String postId) async {
-    final currentUser =
-        await ProfileService().getRealtimeUser(AuthService().userId!);
-    if (currentUser.savedPosts.contains(postId)) {
-      await _profileCollection.doc(currentUser.id).update({
-        "savedPosts": FieldValue.arrayRemove([postId])
-      });
-    } else {
-      await _profileCollection.doc(currentUser.id).update({
-        "savedPosts": FieldValue.arrayUnion([postId])
-      });
-    }
+    await ApiClient.post('/api/posts/$postId/bookmark');
   }
 }

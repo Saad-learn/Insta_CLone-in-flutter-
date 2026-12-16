@@ -5,6 +5,7 @@ import 'package:insta_clone/models/user_model.dart';
 import 'package:insta_clone/services/auth_service.dart';
 import 'package:insta_clone/services/post_service.dart';
 import 'package:insta_clone/services/profile_service.dart';
+import 'package:insta_clone/utils/api_config.dart';
 import 'package:insta_clone/utils/colors.dart';
 import 'package:insta_clone/utils/constants.dart';
 import 'package:insta_clone/utils/format_date.dart';
@@ -45,15 +46,7 @@ class PostItem extends StatelessWidget {
                   borderRadius: const BorderRadius.all(
                     Radius.circular(spacing),
                   ),
-                  child: CachedNetworkImage(
-                    placeholder: (context, url) => Container(
-                      color: surfaceColor,
-                    ),
-                    imageUrl: post.imageUrl,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: 300,
-                  ),
+                  child: _PostImage(imageUrl: post.imageUrl),
                 ),
               ),
               PostItemButtons(post: post, user: snapshot.data!),
@@ -79,6 +72,43 @@ class PostItem extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _PostImage extends StatelessWidget {
+  const _PostImage({required this.imageUrl});
+
+  final String imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = ApiConfig.resolve(imageUrl);
+    if (url.isEmpty) {
+      return _fallback();
+    }
+
+    return CachedNetworkImage(
+      placeholder: (context, value) => Container(
+        color: surfaceColor,
+        height: 300,
+        width: double.infinity,
+      ),
+      imageUrl: url,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: 300,
+      errorWidget: (context, value, error) => _fallback(),
+    );
+  }
+
+  Widget _fallback() {
+    return Container(
+      color: surfaceColor,
+      height: 300,
+      width: double.infinity,
+      alignment: Alignment.center,
+      child: const Icon(Icons.broken_image_outlined),
     );
   }
 }

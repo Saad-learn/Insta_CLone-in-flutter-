@@ -3,7 +3,7 @@ import 'package:insta_clone/services/auth_service.dart';
 
 class NavigationProvider with ChangeNotifier {
   int _index = 0;
-  String _userId = AuthService().userId!;
+  String _userId = AuthService().userId ?? "";
 
   int get index => _index;
   String get userId => _userId;

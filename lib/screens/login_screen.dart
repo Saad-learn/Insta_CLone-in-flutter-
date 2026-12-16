@@ -67,10 +67,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       Center(
                         child: Text(
                           "InstaClone",
-                          style:
-                              Theme.of(context).textTheme.headline4?.copyWith(
-                                    fontFamily: "InstaFont",
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineLarge
+                              ?.copyWith(
+                                fontFamily: "InstaFont",
+                              ),
                         ),
                       ),
                       const SizedBox(height: spacing * 2),

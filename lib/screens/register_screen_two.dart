@@ -7,6 +7,7 @@ import 'package:insta_clone/utils/colors.dart';
 import 'package:insta_clone/utils/constants.dart';
 import 'package:insta_clone/utils/select_gallery_image.dart';
 import 'package:insta_clone/utils/show_loading_modal.dart';
+import 'package:insta_clone/widgets/local_image_preview.dart';
 import 'package:provider/provider.dart';
 
 class RegisterScreenTwo extends StatefulWidget {
@@ -45,7 +46,7 @@ class _RegisterScreenTwoState extends State<RegisterScreenTwo> {
       );
 
       // Close loading modal
-      Navigator.of(context).pop();
+      Navigator.of(context, rootNavigator: true).pop();
 
       if (result != "ok") {
         // Redirect to email field
@@ -80,17 +81,24 @@ class _RegisterScreenTwoState extends State<RegisterScreenTwo> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Consumer<ImageUploadProvider>(builder: (context, _provider, _) {
-                  if (_provider.imageFile != null) {
-                    return CircleAvatar(
-                      maxRadius: spacing * 3,
-                      backgroundColor: Colors.transparent,
-                      backgroundImage: FileImage(_provider.imageFile!),
+                  final file = _provider.imageFile;
+                  if (file != null) {
+                    return ClipOval(
+                      child: LocalImagePreview(
+                        file: file,
+                        width: spacing * 6,
+                        height: spacing * 6,
+                      ),
                     );
                   }
-                  return const CircleAvatar(
+                  return CircleAvatar(
                     maxRadius: spacing * 3,
-                    backgroundColor: Colors.transparent,
-                    backgroundImage: NetworkImage(defaultAvatar),
+                    backgroundColor: surfaceColor,
+                    child: Icon(
+                      Icons.person,
+                      size: spacing * 3,
+                      color: textSecondary,
+                    ),
                   );
                 }),
                 const SizedBox(height: spacing),

@@ -6,6 +6,7 @@ import 'package:insta_clone/utils/constants.dart';
 import 'package:insta_clone/widgets/cached_circle_avatar.dart';
 import 'package:insta_clone/widgets/follow_or_edit_button.dart';
 import 'package:insta_clone/widgets/user_posts_list.dart';
+import 'package:insta_clone/widgets/user_reels_list.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreenBody extends StatelessWidget {
@@ -55,6 +56,8 @@ class ProfileScreenBody extends StatelessWidget {
               ),
             const SizedBox(height: spacing),
             FollowOrEditButton(user: user),
+            const SizedBox(height: spacing),
+            UserReelsList(userId: user.id),
             const SizedBox(height: spacing),
             UserPostsList(userId: user.id),
           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:insta_clone/models/comment_model.dart';
 import 'package:insta_clone/models/post_model.dart';
+import 'package:insta_clone/models/reel_model.dart';
 import 'package:insta_clone/models/user_model.dart';
 import 'package:insta_clone/screens/edit_comment_screen.dart';
 import 'package:insta_clone/screens/edit_post_screen.dart';
@@ -8,6 +9,7 @@ import 'package:insta_clone/screens/edit_profile_screen.dart';
 import 'package:insta_clone/screens/following_screen.dart';
 import 'package:insta_clone/screens/post_comment_screen.dart';
 import 'package:insta_clone/screens/profile_screen.dart';
+import 'package:insta_clone/screens/reel_comments_screen.dart';
 import 'package:insta_clone/screens/single_post_screen.dart';
 
 Route<dynamic>? generateRoute(RouteSettings settings) {
@@ -62,6 +64,13 @@ Route<dynamic>? generateRoute(RouteSettings settings) {
       builder: (context) => EditCommentScreen(
         comment: args,
       ),
+    );
+  }
+
+  if (settings.name == ReelCommentsScreen.routeName) {
+    final args = settings.arguments as ReelModel;
+    return MaterialPageRoute(
+      builder: (context) => ReelCommentsScreen(reel: args),
     );
   }
 

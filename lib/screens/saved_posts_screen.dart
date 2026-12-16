@@ -38,20 +38,12 @@ class SavedPostsScreen extends StatelessWidget {
               return MasonryGrid(
                 column: 3,
                 children: snapshot.data!.savedPosts.map((postId) {
-                  return StreamBuilder<Future<PostModel>>(
+                  return StreamBuilder<PostModel>(
                     stream: PostService().getSinglePost(postId),
                     builder: (context, snapshot) {
-                      if (snapshot.data == null) {
-                        return const SizedBox();
-                      }
-
-                      return FutureBuilder<PostModel>(
-                        future: snapshot.data,
-                        builder: (context, snapshot) {
-                          if (snapshot.data == null) return const SizedBox();
-                          return PostGridItem(post: snapshot.data!);
-                        },
-                      );
+                      final post = snapshot.data;
+                      if (post == null) return const SizedBox();
+                      return PostGridItem(post: post);
                     },
                   );
                 }).toList(),

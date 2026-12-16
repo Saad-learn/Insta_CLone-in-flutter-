@@ -1,12 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ImageUploadProvider with ChangeNotifier {
-  File? _imageFile;
+  XFile? _imageFile;
 
-  File? get imageFile => _imageFile;
+  XFile? get imageFile => _imageFile;
 
-  void setImageFile(File? file) {
+  void setImageFile(XFile? file) {
     _imageFile = file;
     notifyListeners();
   }

@@ -9,8 +9,8 @@ class DisplayUserModel {
 
   factory DisplayUserModel.fromJson(Map<String, dynamic> json) {
     return DisplayUserModel(
-      username: json["username"],
-      avatar: json["avatar"],
+      username: json["username"]?.toString() ?? "",
+      avatar: json["avatar"]?.toString() ?? "",
     );
   }
 

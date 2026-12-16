@@ -7,6 +7,7 @@ import 'package:insta_clone/utils/clear_image_upload_provider.dart';
 import 'package:insta_clone/utils/constants.dart';
 import 'package:insta_clone/utils/select_gallery_image.dart';
 import 'package:insta_clone/utils/show_loading_modal.dart';
+import 'package:insta_clone/widgets/local_image_preview.dart';
 import 'package:provider/provider.dart';
 
 class UploadPostScreen extends StatefulWidget {
@@ -38,25 +39,46 @@ class _UploadPostScreenState extends State<UploadPostScreen> {
 
     showLoadingModal(message: "Uploading post");
 
-    // Get image URL after uploading to cloud
+    // Get image URL after uploading to the server
     final imageUrlFromStorage = await CloudStorage().uploadImagetoCloud(
       file: _provider.imageFile!,
       folder: "posts",
     );
 
-    // Return if something went wrong in cloud uploading
-    if (imageUrlFromStorage == "error") return;
+    // Return if something went wrong in the upload
+    if (imageUrlFromStorage == "error") {
+      // Close the loading modal so the user isn't stuck on it.
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Image upload failed. Make sure the backend server is running.",
+          ),
+        ),
+      );
+      return;
+    }
 
-    // Write data to firestore
-    await PostService().newPost({
-      "caption": _captionController.text,
-      "imageUrl": imageUrlFromStorage,
-      "location": _locationController.text,
-      "userId": AuthService().userId,
-    });
+    try {
+      await PostService().newPost({
+        "caption": _captionController.text,
+        "imageUrl": imageUrlFromStorage,
+        "location": _locationController.text,
+        "userId": AuthService().userId,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Could not create post: $e")),
+      );
+      return;
+    }
+
+    if (!mounted) return;
 
     // Close loading modal
-    Navigator.of(context).pop();
+    Navigator.of(context, rootNavigator: true).pop();
 
     // Clean-up data after uploading post
     _captionController.clear();
@@ -108,9 +130,8 @@ class _UploadPostScreenState extends State<UploadPostScreen> {
                             child: ClipRRect(
                               borderRadius: const BorderRadius.all(
                                   Radius.circular(spacing)),
-                              child: Image.file(
-                                _provider.imageFile!,
-                                fit: BoxFit.cover,
+                              child: LocalImagePreview(
+                                file: _provider.imageFile!,
                                 width: double.infinity,
                                 height: 300,
                               ),

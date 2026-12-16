@@ -1,29 +1,19 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
-import 'package:path/path.dart' as p;
+import 'package:image_picker/image_picker.dart';
 
-Future<File> compressImage(File file) async {
+Future<XFile> compressImage(XFile file) async {
+  if (kIsWeb) return file;
   try {
-    final fileExt = p.extension(file.path);
-    final dirName = p.dirname(file.path);
-    final baseName = p.basenameWithoutExtension(file.path);
-    final targetPath = "$dirName/${baseName}_out$fileExt";
-
-    CompressFormat imageFormat = CompressFormat.jpeg;
-    if (fileExt == ".png") {
-      imageFormat = CompressFormat.png;
-    } else if (fileExt == ".webp") {
-      imageFormat = CompressFormat.webp;
-    }
-
+    final targetPath = '${file.path}_out.jpg';
     final result = await FlutterImageCompress.compressAndGetFile(
       file.path,
       targetPath,
-      format: imageFormat,
+      format: CompressFormat.jpeg,
       quality: 50,
     );
-    return result!;
-  } catch (e) {
-    throw Exception(e);
+    return result ?? file;
+  } catch (_) {
+    return file;
   }
 }

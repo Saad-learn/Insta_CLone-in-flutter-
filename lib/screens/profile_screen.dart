@@ -84,8 +84,23 @@ class ProfileScreen extends StatelessWidget {
           }
 
           if (snapshot.hasError) {
+            final error = snapshot.error.toString();
+            final isNetworkError = error.contains('Failed to fetch') ||
+                error.contains('SocketException') ||
+                error.contains('Connection refused') ||
+                error.contains('ClientException');
             return Center(
-              child: Text(snapshot.error.toString()),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  isNetworkError
+                      ? "Couldn't reach the server.\n\n"
+                          "Start the backend with:\n"
+                          "cd server && npm install && npm run db:init && npm run dev"
+                      : error,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             );
           }
 

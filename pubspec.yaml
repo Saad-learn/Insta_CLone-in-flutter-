@@ -18,7 +18,8 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ">=2.16.1 <3.0.0"
+  # Dart 3 is required by Flutter's newer widget constants (e.g. const Row).
+  sdk: ">=3.0.0 <4.0.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -29,16 +30,20 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  firebase_auth:
-  cloud_firestore:
-  provider:
-  url_launcher: ^6.0.20
-  image_picker: ^0.8.4+10
-  intl: ^0.17.0
+  firebase_core: ^3.12.1
+  firebase_auth: ^5.5.1
+  provider: ^6.1.2
+  url_launcher: ^6.3.1
+  image_picker: ^1.1.2
+  intl: ^0.19.0
   masonry_grid: ^1.0.0
-  firebase_storage: ^10.2.9
-  flutter_image_compress: ^1.1.0
-  cached_network_image: ^3.2.0
+  flutter_image_compress: ^2.3.0
+  cached_network_image: ^3.4.1
+  # Talks to the self-hosted Node.js + PostgreSQL backend in /server.
+  http: ^1.2.0
+  http_parser: ^4.0.2
+  # Reels playback.
+  video_player: ^2.8.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

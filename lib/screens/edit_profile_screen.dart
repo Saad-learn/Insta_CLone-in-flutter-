@@ -9,6 +9,7 @@ import 'package:insta_clone/utils/constants.dart';
 import 'package:insta_clone/utils/select_gallery_image.dart';
 import 'package:insta_clone/utils/show_loading_modal.dart';
 import 'package:insta_clone/widgets/cached_circle_avatar.dart';
+import 'package:insta_clone/widgets/local_image_preview.dart';
 import 'package:provider/provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -53,12 +54,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Show loading modal
     showLoadingModal(message: "Updating profile");
 
-    // If file is selected, get image URL from cloud
+    // If file is selected, get image URL from the server
     if (_provider.imageFile != null) {
       _avatar = await CloudStorage().uploadImagetoCloud(
         file: _provider.imageFile!,
         folder: "users",
       );
+
+      // Never store the literal "error" as the avatar.
+      if (_avatar == "error") {
+        if (!mounted) return;
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Profile photo upload failed. Please try again."),
+          ),
+        );
+        return;
+      }
     }
 
     // Final data to be updated
@@ -70,14 +83,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       "bio": _bioController.text,
     };
 
-    // Update data in Firestore
-    await ProfileService().updateProfile(
-      updatedProfile: _updatedJson,
-      userId: widget.user.id,
-    );
+    try {
+      await ProfileService().updateProfile(
+        updatedProfile: _updatedJson,
+        userId: widget.user.id,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Could not update profile: $e")),
+      );
+      return;
+    }
+
+    if (!mounted) return;
 
     // Close loading modal
-    Navigator.pop(context);
+    Navigator.of(context, rootNavigator: true).pop();
 
     // Redirect to profile screen
     Navigator.pop(context);
@@ -201,13 +224,11 @@ class _EditAvatar extends StatelessWidget {
               );
             }
 
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(10000),
-              child: Image.file(
-                _provider.imageFile!,
+            return ClipOval(
+              child: LocalImagePreview(
+                file: _provider.imageFile!,
                 width: spacing * 5,
                 height: spacing * 5,
-                fit: BoxFit.cover,
               ),
             );
           },

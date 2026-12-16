@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:insta_clone/providers/navigation_provider.dart';
 import 'package:insta_clone/screens/feed_screen.dart';
 import 'package:insta_clone/screens/profile_screen.dart';
+import 'package:insta_clone/screens/reels_screen.dart';
 import 'package:insta_clone/screens/search_screen.dart';
 import 'package:insta_clone/services/auth_service.dart';
 import 'package:insta_clone/utils/constants.dart';
@@ -12,14 +13,15 @@ class AuthenticatedScreens extends StatelessWidget {
 
   static const routeName = "/authenticated-screeens";
 
-  final _pages = [
-    const FeedScreen(),
-    const SearchScreen(),
-    ProfileScreen(userId: AuthService().userId ?? ""),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      const FeedScreen(),
+      const ReelsScreen(),
+      const SearchScreen(),
+      ProfileScreen(userId: AuthService().userId ?? ""),
+    ];
+
     return Scaffold(
       bottomNavigationBar: ClipRRect(
         borderRadius: const BorderRadius.vertical(
@@ -38,6 +40,10 @@ class AuthenticatedScreens extends StatelessWidget {
                 label: "Home",
               ),
               BottomNavigationBarItem(
+                icon: Icon(Icons.video_library_outlined),
+                label: "Reels",
+              ),
+              BottomNavigationBarItem(
                 icon: Icon(Icons.search),
                 label: "Search",
               ),
@@ -50,7 +56,7 @@ class AuthenticatedScreens extends StatelessWidget {
         ),
       ),
       body: Consumer<NavigationProvider>(
-        builder: (context, _provider, _) => _pages[_provider.index],
+        builder: (context, _provider, _) => pages[_provider.index],
       ),
     );
   }

@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:insta_clone/models/user_model.dart';
+import 'package:insta_clone/services/api_client.dart';
 import 'package:insta_clone/services/cloud_storage.dart';
 import 'package:insta_clone/services/profile_service.dart';
 
@@ -42,21 +44,35 @@ class AuthService {
 
       final imageFile = profileData['avatar'];
       String avatar = "";
-      if (profileData['avatar'] != null) {
+      if (imageFile is XFile) {
         avatar = await CloudStorage().uploadImagetoCloud(
           file: imageFile,
           folder: "users",
         );
+        // Fall back to "no photo" instead of storing "error".
+        if (avatar == "error") avatar = "";
       }
-      // Create profile collection in firestore
-      await ProfileService().createProfile({
-        "id": user.user?.uid,
-        ...profileData,
-        "avatar": avatar,
-      });
+
+      try {
+        await ProfileService().createProfile({
+          "id": user.user?.uid,
+          ...profileData,
+          "avatar": avatar,
+        });
+      } on ApiException catch (e) {
+        // The Firebase user was created before the profile. Remove it so the
+        // person can retry (for example after choosing a taken username).
+        try {
+          await user.user?.delete();
+        } catch (_) {}
+        return e.code ?? "profile-error";
+      }
+
       return "ok";
     } on FirebaseAuthException catch (e) {
       return e.code;
+    } catch (e) {
+      return "error";
     }
   }
 

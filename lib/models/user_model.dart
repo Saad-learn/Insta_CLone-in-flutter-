@@ -39,9 +39,9 @@ class UserModel {
       savedPosts: json["savedPosts"] == null
           ? []
           : List<String>.from(json["savedPosts"].map((x) => x)),
-      avatar: (json["avatar"] == null || json['avatar'].isEmpty)
+      avatar: (json["avatar"] == null || json['avatar'].toString().isEmpty)
           ? defaultAvatar
-          : json['avatar'],
+          : json['avatar'].toString(),
     );
   }
 

@@ -1,115 +1,90 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:insta_clone/models/post_model.dart';
 import 'package:insta_clone/models/user_model.dart';
+import 'package:insta_clone/services/api_client.dart';
 import 'package:insta_clone/services/auth_service.dart';
 import 'package:insta_clone/services/profile_service.dart';
-import 'package:insta_clone/utils/get_collection_user.dart';
 
+/// Posts are stored in the self-hosted PostgreSQL database.
 class PostService {
-  final _postsCollection = FirebaseFirestore.instance.collection("posts");
-
-  // Get feed in home screen
-  Stream<List<Future<PostModel>>> feed(Future<UserModel> user) async* {
-    final _user = await user;
-    yield* _postsCollection
-        .where("userId", whereIn: _user.following)
-        .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) async => PostModel.fromJson({
-                  ...doc.data(),
-                  "id": doc.id,
-                  "user": await getDisplayUser(doc.data()['userId'])
-                }))
-            .toList());
+  Future<List<Future<PostModel>>> _fetchFeed() async {
+    final raw = await ApiClient.get('/api/feed');
+    return _toPostFutures(raw as List);
   }
 
-  // Get user's profile posts
+  Future<List<Future<PostModel>>> _fetchUserPosts(String userId) async {
+    final raw = await ApiClient.get(
+      '/api/posts',
+      query: <String, String>{'userId': userId},
+    );
+    return _toPostFutures(raw as List);
+  }
+
+  List<Future<PostModel>> _toPostFutures(List raw) {
+    return raw
+        .map((item) => Future<PostModel>.value(
+              PostModel.fromJson(Map<String, dynamic>.from(item as Map)),
+            ))
+        .toList();
+  }
+
+  /// Feed: my posts plus the people I follow.
+  Stream<List<Future<PostModel>>> feed(Future<UserModel> user) async* {
+    // Wait for the profile so a missing profile is created before reading.
+    await user;
+    yield* ApiClient.poll(_fetchFeed);
+  }
+
   Stream<List<Future<PostModel>>> userPosts(String userId) {
-    return _postsCollection
-        .where("userId", isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) async {
-        return PostModel.fromJson({
-          ...doc.data(),
-          "id": doc.id,
-          "user": await getDisplayUser(doc.data()['userId']),
-        });
-      }).toList();
-    });
+    return ApiClient.poll(() => _fetchUserPosts(userId));
   }
 
   Stream<int> userPostsCount(String userId) {
-    return _postsCollection
-        .where("userId", isEqualTo: userId)
-        .snapshots()
-        .map((snapshot) => snapshot.docs.length);
-  }
-
-  // Upload a new post
-  Future<void> newPost(Map<String, dynamic> postInput) async {
-    try {
-      // int randomInt = Random().nextInt(200) + 1;
-      final postJson = {
-        ...postInput,
-        "createdAt": DateTime.now().toIso8601String(),
-      };
-      await _postsCollection.add(postJson);
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        print(e.message);
-      }
-    }
-  }
-
-  // Get a single post
-  Stream<Future<PostModel>> getSinglePost(String postId) async* {
-    yield* _postsCollection.doc(postId).snapshots().map((doc) async {
-      return PostModel.fromJson({
-        ...?doc.data(),
-        "id": doc.id,
-        "user": await getDisplayUser(doc['userId'])
-      });
+    return ApiClient.poll(() async {
+      final raw = await ApiClient.get(
+        '/api/posts/count',
+        query: <String, String>{'userId': userId},
+      );
+      final map = Map<String, dynamic>.from(raw as Map);
+      return (map['count'] as num?)?.toInt() ?? 0;
     });
   }
 
-  // Like a post
+  Future<void> newPost(Map<String, dynamic> postInput) async {
+    await ApiClient.post(
+      '/api/posts',
+      body: <String, dynamic>{
+        'imageUrl': postInput['imageUrl'],
+        'caption': postInput['caption'] ?? '',
+        'location': postInput['location'] ?? '',
+      },
+    );
+  }
+
+  Stream<PostModel> getSinglePost(String postId) {
+    return ApiClient.poll(() async {
+      final raw = await ApiClient.get('/api/posts/$postId');
+      return PostModel.fromJson(Map<String, dynamic>.from(raw as Map));
+    });
+  }
+
   Future<void> likePost({required PostModel post}) async {
-    try {
-      final userId = AuthService().userId;
-      if (post.likes.contains(userId)) {
-        await _postsCollection.doc(post.id).update({
-          "likes": FieldValue.arrayRemove([userId]),
-        });
-      } else {
-        await _postsCollection.doc(post.id).update({
-          "likes": FieldValue.arrayUnion([userId]),
-        });
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print(e.toString());
-      }
-    }
+    await ApiClient.post('/api/posts/${post.id}/like');
   }
 
   Future<List<String>> userSavedPosts() async {
     final currentUser =
         await ProfileService().getRealtimeUser(AuthService().userId!);
-
     return currentUser.savedPosts;
   }
 
   Future<void> deletePost(String postId) async {
-    await _postsCollection.doc(postId).delete();
+    await ApiClient.delete('/api/posts/$postId');
   }
 
   Future<void> updatePost({
     required Map<String, dynamic> updatedPostJson,
     required String postId,
   }) async {
-    await _postsCollection.doc(postId).update(updatedPostJson);
+    await ApiClient.patch('/api/posts/$postId', body: updatedPostJson);
   }
 }

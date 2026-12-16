@@ -3,10 +3,13 @@ import 'package:insta_clone/models/post_model.dart';
 import 'package:insta_clone/providers/image_upload_provider.dart';
 import 'package:insta_clone/services/cloud_storage.dart';
 import 'package:insta_clone/services/post_service.dart';
+import 'package:insta_clone/utils/api_config.dart';
 import 'package:insta_clone/utils/clear_image_upload_provider.dart';
+import 'package:insta_clone/utils/colors.dart';
 import 'package:insta_clone/utils/constants.dart';
 import 'package:insta_clone/utils/select_gallery_image.dart';
 import 'package:insta_clone/utils/show_loading_modal.dart';
+import 'package:insta_clone/widgets/local_image_preview.dart';
 import 'package:provider/provider.dart';
 
 class EditPostScreen extends StatefulWidget {
@@ -41,12 +44,25 @@ class _EditPostScreenState extends State<EditPostScreen> {
     // Show loading modal
     showLoadingModal(message: "Updating post");
 
-    // If file is selected, get image URL from cloud
+    // If file is selected, get image URL from the server
     if (_provider.imageFile != null) {
       _postImageUrl = await CloudStorage().uploadImagetoCloud(
         file: _provider.imageFile!,
         folder: "posts",
       );
+
+      if (_postImageUrl == "error") {
+        if (!mounted) return;
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Image upload failed. Make sure the backend server is running.",
+            ),
+          ),
+        );
+        return;
+      }
     }
 
     // Final data to be updated
@@ -56,14 +72,24 @@ class _EditPostScreenState extends State<EditPostScreen> {
       "location": _locationController.text,
     };
 
-    // Update data in Firestore
-    await PostService().updatePost(
-      updatedPostJson: _updatedPostJson,
-      postId: widget.post.id,
-    );
+    try {
+      await PostService().updatePost(
+        updatedPostJson: _updatedPostJson,
+        postId: widget.post.id,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Could not update post: $e")),
+      );
+      return;
+    }
+
+    if (!mounted) return;
 
     // Close loading modal
-    Navigator.pop(context);
+    Navigator.of(context, rootNavigator: true).pop();
 
     // Redirect to post item
     Navigator.pop(context);
@@ -151,16 +177,33 @@ class _EditPostImage extends StatelessWidget {
             child: Consumer<ImageUploadProvider>(
               builder: (context, _provider, _) {
                 if (_provider.imageFile != null) {
-                  return Image.file(
-                    _provider.imageFile!,
-                    fit: BoxFit.cover,
+                  return LocalImagePreview(
+                    file: _provider.imageFile!,
                     width: double.infinity,
                     height: 300,
                   );
                 }
+
+                final imageUrl = ApiConfig.resolve(postImageUrl);
+                if (imageUrl.isEmpty) {
+                  return Container(
+                    height: 300,
+                    color: surfaceColor,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.image_not_supported_outlined),
+                  );
+                }
+
                 return Image.network(
-                  postImageUrl,
+                  imageUrl,
                   width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 300,
+                    color: surfaceColor,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.image_not_supported_outlined),
+                  ),
                 );
               },
             ),

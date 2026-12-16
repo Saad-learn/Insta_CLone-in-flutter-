@@ -3,8 +3,9 @@ import 'package:insta_clone/utils/colors.dart';
 
 const double spacing = 15;
 final navigatorKey = GlobalKey<NavigatorState>();
-const String defaultAvatar =
-    "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y";
+// Empty means "no profile photo": widgets show a person-icon fallback. The
+// real photo URL is stored on the server and only set once a user uploads one.
+const String defaultAvatar = "";
 
 final authTextFieldDecoration = InputDecoration(
   contentPadding: const EdgeInsets.symmetric(

@@ -1,0 +1,25 @@
+{
+  "name": "insta-clone-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted Node.js + PostgreSQL backend for the Insta-Clone Flutter app",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "db:setup": "node scripts/setup-db.js",
+    "db:init": "node scripts/setup-db.js",
+    "db:reset": "node scripts/reset-db.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0",
+    "multer": "^2.0.1",
+    "pg": "^8.13.3"
+  }
+}

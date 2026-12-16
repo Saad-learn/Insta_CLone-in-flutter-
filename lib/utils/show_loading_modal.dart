@@ -3,7 +3,7 @@ import 'package:insta_clone/utils/constants.dart';
 
 void showLoadingModal({required String message}) {
   showDialog(
-    barrierDismissible: true,
+    barrierDismissible: false,
     context: navigatorKey.currentContext!,
     builder: (_) {
       return Dialog(

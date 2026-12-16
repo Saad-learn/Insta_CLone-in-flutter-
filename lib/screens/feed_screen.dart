@@ -14,7 +14,7 @@ class FeedScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           "InstaClone",
-          style: Theme.of(context).textTheme.headline5?.copyWith(
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontFamily: "InstaFont",
               ),
         ),
@@ -60,21 +60,41 @@ class _FeedList extends StatelessWidget {
         }
 
         if (snapshot.hasError) {
-          // User has no following list
-          if (snapshot.error.toString().contains("non-empty")) {
-            return const Center(
-              child: Text("Nothing to show"),
-            );
-          }
+          final error = snapshot.error.toString();
+
+          final isNetworkError = error.contains('Failed to fetch') ||
+              error.contains('SocketException') ||
+              error.contains('Connection refused') ||
+              error.contains('ClientException');
+
           return Center(
-            child: Text(snapshot.error.toString()),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    isNetworkError
+                        ? "Couldn't reach the server.\n\n"
+                            "Make sure the backend is running:\n"
+                            "cd server && npm install && npm run db:init && npm run dev\n\n"
+                            "Then refresh this page."
+                        : error,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
         final data = snapshot.data;
         if (data == null || data.isEmpty) {
           return const Center(
-            child: Text("Nothing to show"),
+            child: Text(
+              "Nothing to show yet.\nFollow people or create a post.",
+              textAlign: TextAlign.center,
+            ),
           );
         }
 

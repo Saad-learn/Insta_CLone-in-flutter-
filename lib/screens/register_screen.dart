@@ -55,10 +55,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Center(
                           child: Text(
                             "InstaClone",
-                            style:
-                                Theme.of(context).textTheme.headline4?.copyWith(
-                                      fontFamily: "InstaFont",
-                                    ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineLarge
+                                ?.copyWith(
+                                  fontFamily: "InstaFont",
+                                ),
                           ),
                         ),
                         const SizedBox(height: spacing * 2),
@@ -74,7 +76,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hintText: "Email address",
                             errorBorder: OutlineInputBorder(
                               borderSide: BorderSide(
-                                color: Theme.of(context).errorColor,
+                                color: Theme.of(context).colorScheme.error,
                               ),
                             ),
                             errorText: _provider.emailError,
